@@ -212,7 +212,14 @@ async function loadTemplate(d) {
     const blur = k => { const s = mk(Math.ceil(TW / k), Math.ceil(TH / k)), sx = s.getContext('2d'); sx.fillStyle = `rgb(${d.Lref},${d.Lref},${d.Lref})`; sx.fillRect(0, 0, s.width, s.height); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, s.width, s.height); const b = mk(TW, TH), bx = b.getContext('2d', { willReadFrequently: true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(s, 0, 0, TW, TH); return bx.getImageData(0, 0, TW, TH).data; };
     const s1 = blur(14), s2 = blur(48), D = new Float32Array(n);
     for (let i = 0; i < n; i++) D[i] = (s1[i * 4] - s2[i * 4]) / 255;
-    return { L, A, D };
+    // 디자인(프레임형) 배치를 위한 형태 정보: 가장 아래 끝점, 아래쪽 폭과 중심
+    let top = TH, bot = 0; const rw = new Int32Array(TH), rc = new Float32Array(TH);
+    for (let y = 0; y < TH; y++) { let c = 0, sx = 0; for (let x2 = 0; x2 < TW; x2++) if (A[y * TW + x2] > 128) { c++; sx += x2; } rw[y] = c; rc[y] = c ? sx / c : 0; if (c) { if (y < top) top = y; bot = y; } }
+    let tipY = bot; while (tipY > top && rw[tipY] < 3) tipY--;
+    const y0 = Math.round(bot - (bot - top) * .6), ws = []; let cs = 0, cn = 0;
+    for (let y = y0; y <= bot; y++) if (rw[y]) { ws.push(rw[y]); cs += rc[y] * rw[y]; cn += rw[y]; }
+    ws.sort((a, b) => a - b);
+    return { L, A, D, geo: { tipX: rc[tipY], tipY, lowW: ws[Math.floor(ws.length * .95)] || 200, lowCx: cn ? cs / cn : TW / 2, bot } };
   })();
   templates.set(d.id, p); return p;
 }
@@ -242,6 +249,32 @@ async function drawWear(f, d) {
   x.putImageData(id, 0, 0); return c;
 }
 
+// 패턴 제작 디자인을 착용 형태(물성)에 입힙니다. 바왈은 대각선으로 접은 삼각 끝에 디자인 모서리를 맞추고,
+// 숄은 늘어진 끝단에 디자인 아랫변을 맞춥니다. 디자인 밖으로 벗어나는 부분은 중앙 무늬가 이어지게 합니다.
+const artData = new Map();
+function artPixels(img) { if (!artData.has(img)) { const c = mk(img.naturalWidth, img.naturalHeight), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); artData.set(img, { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }); } return artData.get(img); }
+const reflect = (v, a, b) => { const w = b - a; let t = (v - a) % (2 * w); if (t < 0) t += 2 * w; return a + (t > w ? 2 * w - t : t); };
+async function drawWearDesign(f, d) {
+  const t = await loadTemplate(d), g = t.geo, bawal = d.kind === 'B', art = artPixels(bawal ? f.artB : f.artS), [cmW, cmH] = bawal ? SIZE.bawal : SIZE.shawl;
+  const ppc = bawal ? d.holeW / FACE_CM : Math.min(d.holeW / FACE_CM, g.lowW * 1.12 / cmW), amp = (d.holeW / FACE_CM) * 1.2;
+  const c = mk(TW, TH), x = c.getContext('2d'), id = x.createImageData(TW, TH), o = id.data, R = Math.SQRT1_2;
+  const cu0 = cmW * (bawal ? .27 : .31), cu1 = cmW - cu0, cv0 = cmH * (bawal ? .27 : .16), cv1 = cmH - cv0, sx = art.w / cmW, sy = art.h / cmH;
+  for (let y = 0; y < TH; y++) for (let xx = 0; xx < TW; xx++) {
+    const i = y * TW + xx, a = t.A[i]; if (!a) continue;
+    const px = xx + t.D[i] * amp, py = y + t.D[i] * amp * .35; let u, v;
+    if (bawal) { const dx = (px - g.tipX) / ppc, dy = (g.tipY - py) / ppc; u = (dy + dx) * R; v = (dy - dx) * R; }
+    else { u = (px - g.lowCx) / ppc + cmW / 2; v = cmH - (g.bot - py) / ppc; }
+    if (bawal) { if (u > cmW || v > cmH) { u = reflect(u, cu0, cu1); v = reflect(v, cv0, cv1); } else { u = Math.max(0, u); v = Math.max(0, v); } }
+    else if (v < 0) { u = reflect(u, cu0, cu1); v = reflect(v, cv0, cv1); } else { u = Math.min(cmW, Math.max(0, u)); v = Math.min(cmH, v); }
+    const ax = Math.min(art.w - 1.001, Math.max(0, u * sx)), ay = Math.min(art.h - 1.001, Math.max(0, (bawal ? cmH - v : v) * sy));
+    const x0 = ax | 0, y0 = ay | 0, fu = ax - x0, fv = ay - y0, p00 = (y0 * art.w + x0) * 4, p10 = p00 + 4, p01 = p00 + art.w * 4, p11 = p01 + 4;
+    const s = t.L[i] / d.Lref, dark = s < 1 ? Math.pow(s, 1.15) : 1, lift = s > 1 ? (s - 1) * .8 : 0;
+    for (let ch = 0; ch < 3; ch++) { let col = (art.d[p00 + ch] * (1 - fu) + art.d[p10 + ch] * fu) * (1 - fv) + (art.d[p01 + ch] * (1 - fu) + art.d[p11 + ch] * fu) * fv; col *= dark; col += (255 - col) * lift; o[i * 4 + ch] = col; }
+    o[i * 4 + 3] = a;
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+
 /* ---------- 상태 ---------- */
 const drapes = [...DRAPES.S.map(d => ({ ...d, kind: 'S' })), ...DRAPES.B.map(d => ({ ...d, kind: 'B' }))];
 let fabrics = [], filter = 'all', current = null, plainAssets = [];
@@ -263,10 +296,11 @@ async function buildFlats(f) {
   return f;
 }
 async function buildFabric(f) { await buildSwatch(f); await buildFlats(f); return f; }
-const wearCount = f => f.category === 'design' ? (f.wear || []).length : drapes.length;
+const wearCount = f => drapes.length + (f.category === 'design' ? (f.wear || []).length : 0);
 async function wearSet(f) {
-  if (f.category === 'design' && !f.out.wear) f.out.wear = Promise.all((f.wear || []).map(async (w, i) => { const blob = await (await fetch(w.src)).blob(); return { name: w.name, label: w.id, swatch: f.label, kind: w.kind, cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + w.id + '.jpg' }; }));
-  if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); } return r; })();
+  if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await (f.category === 'design' ? drawWearDesign(f, d) : drawWear(f, d)), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); }
+    for (const w of (f.category === 'design' ? f.wear || [] : [])) { const blob = await (await fetch(w.src)).blob(); r.push({ name: w.name, label: w.id, swatch: f.label, kind: 'M', cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-Model-' + w.id + '.jpg' }); }
+    return r; })();
   return f.out.wear;
 }
 
@@ -309,7 +343,7 @@ async function renderPatterns() {
   const f = current, set = await wearSet(f); if (token !== paintToken) return;
   h.textContent = f.no + ' · ' + f.label;
   if (!set.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = '착용 컷을 준비 중이에요.'; holder.append(p); }
-  for (const [key, label] of [['S', '숄'], ['B', '바왈']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; const part = set.filter(a => a.kind === key); if (!part.length) continue; for (const a of part) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
+  for (const [key, label] of [['S', '숄'], ['B', '바왈'], ['M', '모델 컷 (생성형)']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; const part = set.filter(a => a.kind === key); if (!part.length) continue; for (const a of part) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
 }
 function renderMine() {
   const mine = fabrics.filter(f => !f.seed); el('#mine').hidden = !mine.length;
