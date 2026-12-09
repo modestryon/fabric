@@ -300,7 +300,7 @@ const wearCount = f => f.category === 'design' ? (f.wear || []).length : drapes.
 async function wearSet(f) {
   if (!f.out.wear) f.out.wear = (async () => {
     const r = [];
-    if (f.category === 'design') { for (const w of f.wear || []) { const blob = await (await fetch(w.src)).blob(); r.push({ name: w.name, label: w.id, swatch: f.label, kind: w.kind, cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + w.id + '.jpg' }); } return r; }
+    if (f.category === 'design') { for (const w of f.wear || []) { const blob = await (await fetch(w.src)).blob(); r.push({ name: w.name, label: w.id, swatch: f.label, kind: w.kind, cover: !w.t, transparent: !!w.t, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + w.id + (w.t ? '.png' : '.jpg') }); } return r; }
     for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); }
     return r; })();
   return f.out.wear;
