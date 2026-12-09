@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex,nofollow">
+<title>Modestry On | 패브릭 리뷰</title>
+<meta name="description" content="원단 사진과 정보를 넣으면 스와치 카드, 숄·바왈 제품 컷, 패턴 착용 컷을 미리 만들어 보는 Modestry On 패브릭 리뷰.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Noto+Sans+KR:wght@300;400;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="fabrics.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><div class="shell topline"><a class="brand" href="#">Modestry On<span>.</span></a><a class="button primary" href="#add">+ 원단 추가</a></div></header>
+<main id="main" class="shell">
+<section class="hero"><div><h1>패브릭 리뷰</h1><p>원단 사진과 정보를 넣으면 스와치 카드, 숄·바왈 제품 컷, 패턴 착용 컷이 만들어져요. 생산 전에 미리 비교해 보세요.</p></div><dl><div><dt>원단</dt><dd><b data-count="fabrics">0</b><span>종</span></dd></div><div><dt>제품 컷</dt><dd><b data-count="flat">0</b><span>장</span></dd></div><div><dt>패턴 착용 컷</dt><dd><b data-count="patterns">0</b><span>장</span></dd></div></dl></section>
+<nav class="nav" aria-label="갤러리 컬렉션"><a href="#swatch" aria-current="location">스와치 <span data-count="fabrics"></span></a><a href="#flat">제품 컷 <span data-count="flat"></span></a><a href="#draft">정면 착용 형태 <span>10</span></a><a href="#patterns">패턴 착용 컷 <span data-count="patterns"></span></a><a href="#add">원단 추가</a></nav>
+
+<section id="swatch" class="collection" aria-labelledby="swatch-title"><div class="section-head"><div><h2 id="swatch-title">스와치</h2><p>원단 사진과 업체·폭·단가 정보로 만든 스와치 카드예요.</p></div><button class="button primary zip" data-zip="swatch">스와치 PNG 다운로드 <span data-icon="download"></span></button></div>
+<div class="filters" data-filters aria-label="원단 종류"></div><div class="swatch-grid" id="swatch-items"></div></section>
+
+<section id="flat" class="collection" aria-labelledby="flat-title"><div class="section-head"><div><h2 id="flat-title">제품 컷</h2><p>원단별로 숄과 바왈을 나란히 비교할 수 있어요.</p></div><button class="button primary zip" data-zip="flat">제품 컷 PNG 다운로드 <span data-icon="download"></span></button></div>
+<div class="filters" data-filters aria-label="원단 종류"></div><div class="pair-list" id="flat-items"></div>
+<details class="specs"><summary>제작 규격</summary><p>숄 70 × 180 cm, 바왈 120 × 120 cm. 무늬는 원단별 ‘사진 속 실제 가로 폭’ 값을 기준으로 실제 크기 비율에 맞춰 반복했습니다.</p><p>스트라이프 방향은 숄 길이(180 cm) 방향으로 적용했습니다.</p></details>
+</section>
+
+<section id="draft" class="collection" aria-labelledby="draft-title"><div class="section-head"><div><h2 id="draft-title">정면 착용 형태</h2><p>숄과 바왈을 각각 5가지로 비교합니다. 얼굴과 배경을 비워 묶는 방식, 앞단, 어깨 아래로 떨어지는 실루엣이 보이도록 했어요.</p></div><button class="button primary zip" data-zip="plain">PNG 10장 다운로드 <span data-icon="download"></span></button></div><div id="draft-items"></div><details class="specs"><summary>착용 레퍼런스</summary><p>Harī의 <a href="https://www.haribyhari.com/collections/square-shawl" target="_blank" rel="noopener noreferrer">Square Scarf</a>와 <a href="https://www.haribyhari.com/collections/shawl-scarf" target="_blank" rel="noopener noreferrer">Shawl Scarf</a> 착용 사진을 보고 형태를 재구성했습니다.</p></details></section>
+
+<section id="patterns" class="collection" aria-labelledby="patterns-title">
+<div class="section-head"><div><h2 id="patterns-title">패턴 착용 컷</h2><p>원단을 선택해 숄·바왈의 색과 무늬, 접히는 면을 비교해 보세요.</p></div><button class="button primary zip" data-zip="patterns">선택한 원단 PNG 묶음 <span data-icon="download"></span></button></div>
+<div class="filters" data-filters aria-label="원단 종류"></div>
+<div id="pattern-filters" class="filters swatch-filters" role="group" aria-label="원단 선택"></div><div id="pattern-items" aria-live="polite"></div><details class="specs"><summary>패턴 적용 기준</summary><p>정면 착용 형태의 주름 음영 위에 원단 무늬를 실제 크기 비율로 입힌 시안입니다. 얼굴 개구부 폭을 약 14 cm로 보고 스케일을 맞췄습니다.</p></details>
+</section>
+
+<section id="add" class="collection" aria-labelledby="add-title"><div class="section-head"><div><h2 id="add-title">원단 추가</h2><p>원단을 찍은 사진을 올리고 정보를 입력하면 스와치·제품 컷·착용 컷이 바로 만들어져요.</p></div></div>
+<div class="add-panel">
+<form id="add-form" class="add-form" autocomplete="off">
+<label class="drop" id="drop"><input type="file" id="f-file" accept="image/*" hidden><span id="drop-text"><strong>원단 사진 선택</strong><small>또는 여기로 끌어다 놓기 · 원단만 보이게 정면에서 찍은 사진이 좋아요</small></span><canvas id="crop" hidden></canvas></label>
+<p class="hint" id="crop-hint" hidden>사진 위를 드래그하면 쓸 영역을 다시 잡을 수 있어요.</p>
+<div class="fields">
+<label>종류<select id="f-category"><option value="jacquard">자카드</option><option value="stripe">스트라이프</option></select></label>
+<label>원단 이름<input id="f-label" placeholder="예: 핑크 자카드" required></label>
+<label>업체<input id="f-company" placeholder="예: DREAM TEX"></label>
+<label>품명 (카드 왼쪽 첫 줄)<input id="f-title" placeholder="예: PINK"></label>
+<label>구분 (카드 왼쪽 둘째 줄)<input id="f-sub" placeholder="예: JACQUARD"></label>
+<label>폭<input id="f-width" placeholder='예: 56-58"'></label>
+<label>혼용률<input id="f-comp" placeholder="예: T:50% / C:50%"></label>
+<label>단가 (₩)<input id="f-price" inputmode="numeric" placeholder="예: 8,800"></label>
+<label>사진 속 실제 가로 폭 (cm)<input id="f-cm" type="number" min="1" max="200" step="0.5" value="10"></label>
+</div>
+<div class="form-actions"><button type="submit" class="button primary" id="f-submit" disabled>원단 추가</button><button type="button" class="button subtle" id="f-export">내 원단 내보내기</button><label class="button subtle">불러오기<input type="file" id="f-import" accept="application/json" hidden></label></div>
+<p class="hint">추가한 원단은 이 브라우저에 저장됩니다. 다른 기기에서도 보려면 ‘내 원단 내보내기’ 파일을 옮겨 ‘불러오기’ 하세요.</p>
+</form>
+<figure class="preview"><div class="asset-open"><img id="preview-img" alt="스와치 미리보기"></div><figcaption>스와치 미리보기</figcaption></figure>
+</div>
+<div id="mine" class="mine" hidden><h3>내가 추가한 원단</h3><ul id="mine-list"></ul></div>
+</section>
+</main>
+<footer class="site-footer"><div class="shell"><span class="brand">Modestry On<span>.</span></span><a href="#main">맨 위로 ↑</a></div></footer>
+<dialog id="viewer" aria-labelledby="viewer-title"><div class="dialog-inner"><div class="dialog-bar"><div><p id="viewer-count"></p><h2 id="viewer-title"></h2></div><button id="close" class="icon-button" aria-label="이미지 닫기" data-icon="close"></button></div><div id="viewer-stage" class="viewer-stage"><img id="viewer-image" alt=""></div><div class="dialog-actions"><button id="prev" class="button subtle">← 이전</button><a id="viewer-download" class="button primary" download>PNG 다운로드 <span data-icon="download"></span></a><button id="next" class="button subtle">다음 →</button></div></div></dialog>
+<p class="toast" role="status" hidden></p>
+<noscript><p class="shell">이미지 갤러리는 자바스크립트가 필요합니다.</p></noscript>
+</body></html>
