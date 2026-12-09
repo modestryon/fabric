@@ -275,7 +275,7 @@ async function renderPatterns() {
 }
 function renderMine() {
   const mine = fabrics.filter(f => !f.seed); el('#mine').hidden = !mine.length;
-  el('#mine-list').replaceChildren(...mine.map(f => { const li = document.createElement('li'); li.innerHTML = '<span>' + f.no + ' · ' + esc(f.label) + '</span><button type="button">삭제</button>'; li.querySelector('button').onclick = async () => { if (!confirm('‘' + f.label + '’ 원단을 삭제할까요?')) return; await DB.del(f.id); fabrics = fabrics.filter(x => x !== f); renumber(); renderAll(); toast('원단을 삭제했습니다.'); }; return li; }));
+  el('#mine-list').replaceChildren(...mine.map(f => { const li = document.createElement('li'); li.innerHTML = '<span>' + f.no + ' · ' + esc(f.label) + '</span><button type="button">삭제</button>'; li.querySelector('button').onclick = async e => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '한 번 더 눌러 삭제'; setTimeout(() => { delete b.dataset.armed; b.textContent = '삭제'; }, 3000); return; } await DB.del(f.id); fabrics = fabrics.filter(x => x !== f); renumber(); renderAll(); toast('원단을 삭제했습니다.'); }; return li; }));
 }
 function renumber() { fabrics.forEach((f, i) => { f.no = pad(i + 1); }); }
 function renderAll() { renderCounts(); renderFilters(); renderSwatches(); renderFlat(); renderPatterns(); renderMine(); }
