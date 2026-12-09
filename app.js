@@ -224,18 +224,22 @@ const visibleFabrics = () => fabrics.filter(f => filter === 'all' || f.category 
 const slugOf = f => f.slug || (f.label || 'Fabric').trim().replace(/[\\/:*?"<>|\s]+/g, '-');
 async function asset(canvas, a) { const blob = await toBlob(canvas); return { ...a, blob, url: URL.createObjectURL(blob) }; }
 
-async function buildFabric(f) {
+async function buildSwatch(f) {
   await prepare(f);
+  f.out.swatch = await asset(drawSwatch(f, f.img), { name: f.label, label: '스와치', filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-Swatch.png' });
+  return f;
+}
+async function buildFlats(f) {
   const base = 'ModestryOn-' + f.no + '-' + slugOf(f);
-  f.out.swatch = await asset(drawSwatch(f, f.img), { name: f.label, label: '스와치', filename: base + '-Swatch.png' });
   f.out.flat = [
     await asset(await drawFlat(f, 'shawl'), { name: f.label, label: '숄', measurement: SIZE.shawl.join(' × ') + ' cm', filename: base + '-Shawl-Flat.png' }),
     await asset(await drawFlat(f, 'bawal'), { name: f.label, label: '바왈', measurement: SIZE.bawal.join(' × ') + ' cm', filename: base + '-Bawal-Flat.png' })
   ];
   return f;
 }
+async function buildFabric(f) { await buildSwatch(f); await buildFlats(f); return f; }
 async function wearSet(f) {
-  if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(requestAnimationFrame); } return r; })();
+  if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); } return r; })();
   return f.out.wear;
 }
 
@@ -261,8 +265,8 @@ function renderSwatches() {
   el('#swatch-items').replaceChildren(...visibleFabrics().map(f => figure({ ...f.out.swatch, display: f.no + ' · ' + f.label, caption: '<small>' + esc([f.company, specLine(f)].filter(Boolean).join(' · ')) + '</small>' }, list)));
 }
 function renderFlat() {
-  const list = () => visibleFabrics().flatMap(f => f.out.flat);
-  el('#flat-items').replaceChildren(...visibleFabrics().map(f => { const e = document.createElement('article'); e.className = 'pair'; e.innerHTML = '<h3><strong>' + f.no + '</strong>' + esc(f.label) + ' <span class="badge">' + CATS[f.category] + '</span></h3><div class="pair-grid"></div>'; for (const a of f.out.flat) e.lastChild.append(figure(a, list)); return e; }));
+  const ready = () => visibleFabrics().filter(f => f.out.flat), list = () => ready().flatMap(f => f.out.flat);
+  el('#flat-items').replaceChildren(...ready().map(f => { const e = document.createElement('article'); e.className = 'pair'; e.innerHTML = '<h3><strong>' + f.no + '</strong>' + esc(f.label) + ' <span class="badge">' + CATS[f.category] + '</span></h3><div class="pair-grid"></div>'; for (const a of f.out.flat) e.lastChild.append(figure(a, list)); return e; }));
 }
 async function renderPlain() {
   if (!plainAssets.length) for (const d of drapes) plainAssets.push(await asset(await drawPlain(d), { name: d.name, label: d.id, kind: d.kind, transparent: true, filename: 'ModestryOn-' + d.id + '-Front.png' }));
@@ -316,7 +320,7 @@ let timer; function toast(msg) { const t = el('.toast'); clearTimeout(timer); t.
 for (const button of all('.zip')) button.onclick = async () => {
   const kind = button.dataset.zip, before = button.innerHTML; button.disabled = true; button.textContent = '파일 준비 중…';
   try {
-    const set = kind === 'swatch' ? visibleFabrics().map(f => f.out.swatch) : kind === 'flat' ? visibleFabrics().flatMap(f => f.out.flat) : kind === 'plain' ? plainAssets : current ? await wearSet(current) : [];
+    const set = kind === 'swatch' ? visibleFabrics().map(f => f.out.swatch) : kind === 'flat' ? visibleFabrics().filter(f => f.out.flat).flatMap(f => f.out.flat) : kind === 'plain' ? plainAssets : current ? await wearSet(current) : [];
     if (!set.length) return;
     const items = []; for (const a of set) items.push({ name: a.filename, buf: new Uint8Array(await a.blob.arrayBuffer()) });
     const name = kind === 'swatch' ? 'ModestryOn-Swatch-PNG.zip' : kind === 'flat' ? 'ModestryOn-Flat-PNG.zip' : kind === 'plain' ? 'ModestryOn-Front-10-PNG.zip' : 'ModestryOn-' + current.no + '-' + slugOf(current) + '-PNG.zip';
@@ -387,6 +391,8 @@ async function dot(f) { const c = mk(28, 28), x = c.getContext('2d'), t = scaled
   renderCounts(); renderPlain();
   for (const q of ['#swatch-items', '#flat-items']) el(q).innerHTML = '<p class="hint">이미지를 만드는 중이에요…</p>';
   const ok = [];
-  for (const f of fabrics) { try { await buildFabric(f); await dot(f); ok.push(f); } catch (e) { console.error('fabric failed', f.label, e); } }
+  for (const f of fabrics) { try { await buildSwatch(f); await dot(f); ok.push(f); } catch (e) { console.error('fabric failed', f.label, e); } }
   fabrics = ok; renumber(); current = fabrics[0] || null; renderAll();
+  el('#flat-items').innerHTML = '<p class="hint">제품 컷을 만드는 중이에요…</p>';
+  for (const f of [...fabrics]) { try { await buildFlats(f); renderFlat(); } catch (e) { console.error('flat failed', f.label, e); } await new Promise(r => setTimeout(r, 0)); }
 })();
