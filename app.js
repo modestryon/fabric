@@ -4,7 +4,8 @@
 
 const SIZE = { shawl: [70, 180], bawal: [120, 120] };   // cm
 const FACE_CM = 14;                                      // 착용 템플릿의 얼굴 개구부 폭 환산값
-const CATS = { jacquard: '자카드', stripe: '스트라이프' };
+const CATS = { jacquard: '자카드', stripe: '스트라이프', design: '패턴 제작' };
+const ADDABLE = { jacquard: 1, stripe: 1 };
 const TW = 800, TH = 1000;                               // 착용 템플릿 크기
 
 const icons = {
@@ -72,6 +73,11 @@ function stripePeriod(lum, w, h) {
   return 0;
 }
 async function prepare(f) {
+  if (f.category === 'design') {
+    [f.artB, f.artS] = await Promise.all([loadImage(f.art.bawal), loadImage(f.art.shawl)]); f.img = f.artB;
+    const c = mk(8, 8), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(f.artB, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    f.avg = `rgb(${r / 64 | 0},${g / 64 | 0},${b / 64 | 0})`; f.scaled = new Map(); f.out = {}; return f;
+  }
   const img = await loadImage(f.src);
   const w = Math.min(512, img.naturalWidth), h = Math.max(8, Math.round(w * img.naturalHeight / img.naturalWidth));
   const c = mk(w, h), x = c.getContext('2d', { willReadFrequently: true });
@@ -113,7 +119,7 @@ function scaledTile(f, pxPerCm) {
 }
 
 /* ---------- 스와치 카드 ---------- */
-function specLine(f) { return [f.width, f.comp, f.price ? '₩ ' + f.price : ''].filter(Boolean).join('   '); }
+function specLine(f) { if (f.category === 'design') return '바왈 120 × 120 · 숄 70 × 180 cm'; return [f.width, f.comp, f.price ? '₩ ' + f.price : ''].filter(Boolean).join('   '); }
 function drawSwatch(f, img, crop) {
   const c = mk(768, 1024), x = c.getContext('2d');
   x.fillStyle = '#e9e5e0'; x.fillRect(0, 0, 768, 1024);
@@ -145,6 +151,23 @@ function drawSwatch(f, img, crop) {
   return c;
 }
 
+// 패턴 제작용 디자인 시안 카드: 바왈(정사각)과 숄(직사각) 원본을 나란히 보여 줍니다.
+function drawDesignSheet(f) {
+  const c = mk(768, 1024), x = c.getContext('2d');
+  x.fillStyle = '#e9e5e0'; x.fillRect(0, 0, 768, 1024);
+  const cx = 64, cy = 150, cw = 640, ch = 724, head = 130;
+  x.save(); x.shadowColor = 'rgba(60,50,40,.28)'; x.shadowBlur = 16; x.shadowOffsetY = 5; x.fillStyle = '#fff'; x.fillRect(cx, cy, cw, ch); x.restore();
+  x.fillStyle = '#161616'; x.textBaseline = 'alphabetic';
+  x.font = '700 20px "Noto Sans KR","Apple SD Gothic Neo",sans-serif'; x.fillText(f.title || f.label, cx + 36, cy + 58);
+  x.font = '300 19px "Noto Sans KR","Apple SD Gothic Neo",sans-serif'; x.fillText(f.sub || 'PATTERN DESIGN', cx + 36, cy + 88);
+  x.textAlign = 'right'; x.font = '500 32px "Playfair Display","Noto Sans KR",serif'; x.fillText((f.company || '').toUpperCase(), cx + cw - 36, cy + 62);
+  x.font = '400 16px "Noto Sans KR","Apple SD Gothic Neo",sans-serif'; x.fillText('BAWAL 120 × 120 cm   SHAWL 70 × 180 cm', cx + cw - 36, cy + 92);
+  x.imageSmoothingQuality = 'high'; const top = cy + head + 10, sh = 540, sw = sh * 70 / 180, bw = 340, gap = 30, x0 = cx + (cw - bw - gap - sw) / 2;
+  x.save(); x.shadowColor = 'rgba(40,35,30,.25)'; x.shadowBlur = 10; x.shadowOffsetY = 3;
+  x.drawImage(f.artB, x0, top + (sh - bw) / 2, bw, bw); x.drawImage(f.artS, x0 + bw + gap, top, sw, sh); x.restore();
+  return c;
+}
+
 /* ---------- 제품 컷 (펼친 숄·바왈) ---------- */
 // 생성형으로 만든 무지 원단 플랫레이 사진(한 장으로 이어진 원단)의 음영·그림자 위에 무늬를 실제 크기 비율로 입힙니다.
 const FLAT = { shawl: { W: 1350, H: 1800, w: 614, h: 1580 }, bawal: { W: 1500, H: 1500, w: 1180, h: 1180 } };
@@ -163,8 +186,10 @@ function loadFlatTpl(material, kind) {
 async function drawFlat(f, kind) {
   const S = FLAT[kind], t = await loadFlatTpl(f.category === 'stripe' ? 'cotton' : 'satin', kind);
   const c = mk(S.W, S.H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(t.bg, 0, 0, S.W, S.H);
-  const ppc = S.w / SIZE[kind][0], tile = scaledTile(f, ppc), x0 = Math.round((S.W - S.w) / 2), y0 = Math.round((S.H - S.h) / 2);
-  const p = mk(S.W, S.H), pxn = p.getContext('2d', { willReadFrequently: true }); pxn.translate(x0, y0); pxn.fillStyle = pxn.createPattern(tile, 'repeat'); pxn.fillRect(-x0, -y0, S.W, S.H);
+  const ppc = S.w / SIZE[kind][0], x0 = Math.round((S.W - S.w) / 2), y0 = Math.round((S.H - S.h) / 2);
+  const p = mk(S.W, S.H), pxn = p.getContext('2d', { willReadFrequently: true });
+  if (f.category === 'design') { const art = kind === 'shawl' ? f.artS : f.artB; pxn.imageSmoothingQuality = 'high'; pxn.fillStyle = f.avg; pxn.fillRect(0, 0, S.W, S.H); pxn.drawImage(art, x0 - 4, y0 - 4, S.w + 8, S.h + 8); }
+  else { const tile = scaledTile(f, ppc); pxn.translate(x0, y0); pxn.fillStyle = pxn.createPattern(tile, 'repeat'); pxn.fillRect(-x0, -y0, S.W, S.H); }
   const tex = pxn.getImageData(0, 0, S.W, S.H).data, id = x.getImageData(0, 0, S.W, S.H), o = id.data, lift = f.category === 'stripe' ? .55 : .8;
   for (let i = 0, n = S.W * S.H; i < n; i++) {
     const a = t.alpha[i]; if (!a) continue;
@@ -226,7 +251,7 @@ async function asset(canvas, a) { const blob = await toBlob(canvas); return { ..
 
 async function buildSwatch(f) {
   await prepare(f);
-  f.out.swatch = await asset(drawSwatch(f, f.img), { name: f.label, label: '스와치', filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-Swatch.png' });
+  f.out.swatch = await asset(f.category === 'design' ? drawDesignSheet(f) : drawSwatch(f, f.img), { name: f.label, label: f.category === 'design' ? '디자인 시안' : '스와치', filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-Swatch.png' });
   return f;
 }
 async function buildFlats(f) {
@@ -238,7 +263,9 @@ async function buildFlats(f) {
   return f;
 }
 async function buildFabric(f) { await buildSwatch(f); await buildFlats(f); return f; }
+const wearCount = f => f.category === 'design' ? (f.wear || []).length : drapes.length;
 async function wearSet(f) {
+  if (f.category === 'design' && !f.out.wear) f.out.wear = Promise.all((f.wear || []).map(async (w, i) => { const blob = await (await fetch(w.src)).blob(); return { name: w.name, label: w.id, swatch: f.label, kind: w.kind, cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + w.id + '.jpg' }; }));
   if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); } return r; })();
   return f.out.wear;
 }
@@ -246,12 +273,12 @@ async function wearSet(f) {
 /* ---------- 화면 ---------- */
 function figure(a, list) {
   const d = document.createElement('figure'); d.className = 'asset';
-  d.innerHTML = '<button class="asset-open' + (a.transparent ? ' transparent' : '') + '" aria-label="' + esc(a.name + ' ' + a.label) + ' 확대"><img src="' + a.url + '" alt="' + esc(a.name + ', ' + a.label) + '" decoding="async"><span class="loupe">' + icons.zoom + '</span></button><figcaption class="caption"><span class="caption-text">' + esc(a.display || a.label) + (a.transparent ? '<small>' + esc(a.name) + '</small>' : '') + (a.measurement ? '<small>' + a.measurement + '</small>' : '') + (a.caption || '') + '</span><a class="icon-button" href="' + a.url + '" download="' + esc(a.filename) + '" aria-label="' + esc(a.name + ' ' + a.label) + ' PNG 다운로드">' + icons.download + '</a></figcaption>';
+  d.innerHTML = '<button class="asset-open' + (a.transparent ? ' transparent' : '') + (a.cover ? ' cover' : '') + '" aria-label="' + esc(a.name + ' ' + a.label) + ' 확대"><img src="' + a.url + '" alt="' + esc(a.name + ', ' + a.label) + '" decoding="async"><span class="loupe">' + icons.zoom + '</span></button><figcaption class="caption"><span class="caption-text">' + esc(a.display || a.label) + (a.transparent || a.cover ? '<small>' + esc(a.name) + '</small>' : '') + (a.measurement ? '<small>' + a.measurement + '</small>' : '') + (a.caption || '') + '</span><a class="icon-button" href="' + a.url + '" download="' + esc(a.filename) + '" aria-label="' + esc(a.name + ' ' + a.label) + ' PNG 다운로드">' + icons.download + '</a></figcaption>';
   d.querySelector('button').addEventListener('click', () => openViewer(a, list()));
   return d;
 }
 function renderCounts() {
-  const n = fabrics.length, m = { fabrics: n, flat: n * 2, patterns: n * drapes.length };
+  const n = fabrics.length, m = { fabrics: n, flat: n * 2, patterns: fabrics.reduce((a, f) => a + wearCount(f), 0) };
   all('[data-count]').forEach(e => { e.textContent = m[e.dataset.count]; });
 }
 function renderFilters() {
@@ -281,7 +308,8 @@ async function renderPatterns() {
   const h = document.createElement('h3'); h.className = 'selected-swatch'; h.textContent = current.no + ' · ' + current.label + ' — 만드는 중…'; holder.append(h);
   const f = current, set = await wearSet(f); if (token !== paintToken) return;
   h.textContent = f.no + ' · ' + f.label;
-  for (const [key, label] of [['S', '숄'], ['B', '바왈']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; for (const a of set.filter(a => a.kind === key)) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
+  if (!set.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = '착용 컷을 준비 중이에요.'; holder.append(p); }
+  for (const [key, label] of [['S', '숄'], ['B', '바왈']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; const part = set.filter(a => a.kind === key); if (!part.length) continue; for (const a of part) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
 }
 function renderMine() {
   const mine = fabrics.filter(f => !f.seed); el('#mine').hidden = !mine.length;
@@ -293,7 +321,7 @@ function renderAll() { renderCounts(); renderFilters(); renderSwatches(); render
 /* ---------- 확대 보기 ---------- */
 const viewer = el('#viewer'); let visible = [], idx = 0, lastFocus;
 function openViewer(a, list) { visible = list; idx = Math.max(0, visible.findIndex(v => v.url === a.url)); lastFocus = document.activeElement; renderViewer(); viewer.showModal(); el('#close').focus(); }
-function renderViewer() { const a = visible[idx]; el('#viewer-title').textContent = a.transparent ? (a.swatch ? a.swatch + ' / ' : '') + a.label + ' / ' + a.name : a.name + ' / ' + a.label; el('#viewer-count').textContent = (idx + 1) + ' / ' + visible.length; const img = el('#viewer-image'); img.src = a.url; img.alt = a.name + ', ' + a.label; el('#viewer-stage').classList.toggle('transparent', !!a.transparent); el('#viewer-download').href = a.url; el('#viewer-download').download = a.filename; el('#prev').disabled = !idx; el('#next').disabled = idx === visible.length - 1; }
+function renderViewer() { const a = visible[idx]; el('#viewer-title').textContent = a.transparent || a.cover ? (a.swatch ? a.swatch + ' / ' : '') + a.label + ' / ' + a.name : a.name + ' / ' + a.label; el('#viewer-count').textContent = (idx + 1) + ' / ' + visible.length; const img = el('#viewer-image'); img.src = a.url; img.alt = a.name + ', ' + a.label; el('#viewer-stage').classList.toggle('transparent', !!a.transparent); el('#viewer-download').href = a.url; el('#viewer-download').download = a.filename; el('#prev').disabled = !idx; el('#next').disabled = idx === visible.length - 1; }
 function step(n) { if (idx + n >= 0 && idx + n < visible.length) { idx += n; renderViewer(); } }
 el('#prev').onclick = () => step(-1); el('#next').onclick = () => step(1); el('#close').onclick = () => viewer.close();
 viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); }); viewer.addEventListener('close', () => lastFocus?.focus());
@@ -377,17 +405,17 @@ el('#f-import').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const data = JSON.parse(await file.text()); if (data.type !== 'modestryon-fabrics' || !Array.isArray(data.fabrics)) throw Error('format');
-    let n = 0; for (const r of data.fabrics) { if (!r.id || !/^data:image\//.test(r.src || '') || !CATS[r.category] || fabrics.some(f => f.id === r.id)) continue; const rec = { id: String(r.id), category: r.category, label: String(r.label || '원단'), title: String(r.title || ''), sub: String(r.sub || ''), company: String(r.company || ''), width: String(r.width || ''), comp: String(r.comp || ''), price: String(r.price || ''), photoCm: Math.max(1, +r.photoCm || 5), src: r.src, created: +r.created || Date.now() }; await DB.put(rec); const f = { ...rec }; fabrics.push(f); renumber(); await buildFabric(f); await dot(f); n++; }
+    let n = 0; for (const r of data.fabrics) { if (!r.id || !/^data:image\//.test(r.src || '') || !ADDABLE[r.category] || fabrics.some(f => f.id === r.id)) continue; const rec = { id: String(r.id), category: r.category, label: String(r.label || '원단'), title: String(r.title || ''), sub: String(r.sub || ''), company: String(r.company || ''), width: String(r.width || ''), comp: String(r.comp || ''), price: String(r.price || ''), photoCm: Math.max(1, +r.photoCm || 5), src: r.src, created: +r.created || Date.now() }; await DB.put(rec); const f = { ...rec }; fabrics.push(f); renumber(); await buildFabric(f); await dot(f); n++; }
     renderAll(); toast(n ? '원단 ' + n + '종을 불러왔습니다.' : '새로 불러올 원단이 없습니다.');
   } catch { toast('불러올 수 없는 파일입니다.'); }
 };
-async function dot(f) { const c = mk(28, 28), x = c.getContext('2d'), t = scaledTile(f, 28 / (f.photoCm * .5)); x.fillStyle = x.createPattern(t, 'repeat'); x.fillRect(0, 0, 28, 28); f.out.swatchDot = c.toDataURL('image/png'); }
+async function dot(f) { const c = mk(28, 28), x = c.getContext('2d'); if (f.category === 'design') { x.drawImage(f.artB, f.artB.naturalWidth * .22, f.artB.naturalHeight * .22, f.artB.naturalWidth * .2, f.artB.naturalHeight * .2, 0, 0, 28, 28); f.out.swatchDot = c.toDataURL('image/png'); return; } const t = scaledTile(f, 28 / (f.photoCm * .5)); x.fillStyle = x.createPattern(t, 'repeat'); x.fillRect(0, 0, 28, 28); f.out.swatchDot = c.toDataURL('image/png'); }
 
 /* ---------- 시작 ---------- */
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('500 36px "Playfair Display"', 'DREAM TEX'), document.fonts.load('700 20px "Noto Sans KR"', '란느'), document.fonts.load('300 19px "Noto Sans KR"', 'NEW'), document.fonts.load('400 18px "Noto Sans KR"', '₩ 8,800')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   const mine = (await DB.all()).sort((a, b) => (a.created || 0) - (b.created || 0));
-  fabrics = [...SEED_FABRICS.map(f => ({ ...f, seed: true })), ...mine.map(f => ({ ...f }))]; renumber();
+  fabrics = [...SEED_FABRICS.map(f => ({ ...f, seed: true })), ...(window.SEED_DESIGNS || []).map(f => ({ ...f, seed: true })), ...mine.map(f => ({ ...f }))]; renumber();
   renderCounts(); renderPlain();
   for (const q of ['#swatch-items', '#flat-items']) el(q).innerHTML = '<p class="hint">이미지를 만드는 중이에요…</p>';
   const ok = [];
