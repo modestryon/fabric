@@ -22,7 +22,7 @@
 
 <section id="flat" class="collection" aria-labelledby="flat-title"><div class="section-head"><div><h2 id="flat-title">제품 컷</h2><p>원단별로 숄과 바왈을 나란히 비교할 수 있어요.</p></div><button class="button primary zip" data-zip="flat">제품 컷 PNG 다운로드 <span data-icon="download"></span></button></div>
 <div class="filters" data-filters aria-label="원단 종류"></div><div class="pair-list" id="flat-items"></div>
-<details class="specs"><summary>제작 규격</summary><p>숄 70 × 180 cm, 바왈 120 × 120 cm. 무늬는 원단별 ‘사진 속 실제 가로 폭’ 값을 기준으로 실제 크기 비율에 맞춰 반복했습니다.</p><p>스트라이프 방향은 숄 길이(180 cm) 방향으로 적용했습니다.</p></details>
+<details class="specs"><summary>제작 규격</summary><p>숄 70 × 180 cm, 바왈 120 × 120 cm. 스와치에 보이는 원단 영역을 약 5 × 5 cm로 보고, 무늬를 실제 크기 비율로 반복했습니다. 원단별 ‘사진 속 실제 가로 폭’ 값으로 조정됩니다.</p><p>제품 컷은 한 장으로 이어진 원단을 펼쳐 놓은 생성형 플랫레이 사진의 음영 위에 무늬를 입힌 이미지입니다. 자카드는 새틴, 스트라이프는 면 혼방 물성을 씁니다.</p></details>
 </section>
 
 <section id="draft" class="collection" aria-labelledby="draft-title"><div class="section-head"><div><h2 id="draft-title">정면 착용 형태</h2><p>숄과 바왈을 각각 5가지로 비교합니다. 얼굴과 배경을 비워 묶는 방식, 앞단, 어깨 아래로 떨어지는 실루엣이 보이도록 했어요.</p></div><button class="button primary zip" data-zip="plain">PNG 10장 다운로드 <span data-icon="download"></span></button></div><div id="draft-items"></div><details class="specs"><summary>착용 레퍼런스</summary><p>Harī의 <a href="https://www.haribyhari.com/collections/square-shawl" target="_blank" rel="noopener noreferrer">Square Scarf</a>와 <a href="https://www.haribyhari.com/collections/shawl-scarf" target="_blank" rel="noopener noreferrer">Shawl Scarf</a> 착용 사진을 보고 형태를 재구성했습니다.</p></details></section>
@@ -47,7 +47,7 @@
 <label>폭<input id="f-width" placeholder='예: 56-58"'></label>
 <label>혼용률<input id="f-comp" placeholder="예: T:50% / C:50%"></label>
 <label>단가 (₩)<input id="f-price" inputmode="numeric" placeholder="예: 8,800"></label>
-<label>사진 속 실제 가로 폭 (cm)<input id="f-cm" type="number" min="1" max="200" step="0.5" value="10"></label>
+<label>사진 속 실제 가로 폭 (cm)<input id="f-cm" type="number" min="1" max="200" step="0.5" value="5"></label>
 </div>
 <div class="form-actions"><button type="submit" class="button primary" id="f-submit" disabled>원단 추가</button><button type="button" class="button subtle" id="f-export">내 원단 내보내기</button><label class="button subtle">불러오기<input type="file" id="f-import" accept="application/json" hidden></label></div>
 <p class="hint">추가한 원단은 이 브라우저에 저장됩니다. 다른 기기에서도 보려면 ‘내 원단 내보내기’ 파일을 옮겨 ‘불러오기’ 하세요.</p>

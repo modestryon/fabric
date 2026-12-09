@@ -146,26 +146,32 @@ function drawSwatch(f, img, crop) {
 }
 
 /* ---------- 제품 컷 (펼친 숄·바왈) ---------- */
-function drawFlat(f, kind) {
-  const W = 900, H = 960, c = mk(W, H), x = c.getContext('2d');
-  const bg = x.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 640); bg.addColorStop(0, '#f7f6f2'); bg.addColorStop(1, '#e8e6e0');
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  const [cmW, cmH] = SIZE[kind], ppc = kind === 'shawl' ? 700 / cmH : 600 / cmW;
-  const w = Math.round(cmW * ppc), h = Math.round(cmH * ppc), x0 = Math.round((W - w) / 2), y0 = Math.round((H - h) / 2);
-  x.save(); x.shadowColor = 'rgba(70,60,45,.26)'; x.shadowBlur = 34; x.shadowOffsetY = 16; x.fillStyle = f.avg; x.fillRect(x0, y0, w, h); x.restore();
-  const tile = scaledTile(f, ppc);
-  x.save(); x.translate(x0 + (w % tile.width) / 2, y0); x.fillStyle = x.createPattern(tile, 'repeat'); x.fillRect(-(w % tile.width) / 2, 0, w, h); x.restore();
-  // 접었다 편 자국과 은은한 굴곡
-  x.save(); x.beginPath(); x.rect(x0, y0, w, h); x.clip();
-  const band = (ax, ay, bx, by, stops) => { const g = x.createLinearGradient(ax, ay, bx, by); for (const [o, col] of stops) g.addColorStop(o, col); x.fillStyle = g; x.fillRect(x0, y0, w, h); };
-  band(x0, y0, x0 + w, y0 + h, [[0, 'rgba(255,255,255,.10)'], [.45, 'rgba(255,255,255,0)'], [.62, 'rgba(0,0,0,.05)'], [.78, 'rgba(255,255,255,.05)'], [1, 'rgba(0,0,0,.07)']]);
-  const crease = (pos, vertical, k) => { const a = vertical ? [pos - 13, 0, pos + 13, 0] : [0, pos - 13, 0, pos + 13]; band(...a, [[0, 'rgba(0,0,0,0)'], [.42, `rgba(0,0,0,${.09 * k})`], [.5, `rgba(0,0,0,${.02 * k})`], [.58, `rgba(255,255,255,${.16 * k})`], [1, 'rgba(255,255,255,0)']]); };
-  crease(x0 + w / 2, true, 1);
-  if (kind === 'shawl') { crease(y0 + h / 4, false, .7); crease(y0 + h / 2, false, 1); crease(y0 + h * 3 / 4, false, .7); }
-  else { crease(y0 + h / 2, false, 1); crease(x0 + w / 4, true, .5); crease(x0 + w * 3 / 4, true, .5); }
-  x.restore();
-  x.strokeStyle = 'rgba(0,0,0,.10)'; x.lineWidth = 1; x.strokeRect(x0 + 3.5, y0 + 3.5, w - 7, h - 7);
-  return c;
+// 생성형으로 만든 무지 원단 플랫레이 사진(한 장으로 이어진 원단)의 음영·그림자 위에 무늬를 실제 크기 비율로 입힙니다.
+const FLAT = { shawl: { W: 1350, H: 1800, w: 614, h: 1580 }, bawal: { W: 1500, H: 1500, w: 1180, h: 1180 } };
+const flatTpls = new Map();
+function loadFlatTpl(material, kind) {
+  const key = material + '-' + kind;
+  if (!flatTpls.has(key)) flatTpls.set(key, (async () => {
+    const S = FLAT[kind], [bg, la] = await Promise.all([loadImage('assets/flat/' + key + '-bg.jpg'), loadImage('assets/flat/' + key + '.png')]);
+    const c = mk(S.W, S.H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(la, 0, 0, S.W, S.H);
+    const px = x.getImageData(0, 0, S.W, S.H).data, n = S.W * S.H, shade = new Float32Array(n), alpha = new Uint8ClampedArray(n);
+    for (let i = 0; i < n; i++) { shade[i] = px[i * 4] / 128; alpha[i] = px[i * 4 + 3]; }
+    return { bg, shade, alpha };
+  })());
+  return flatTpls.get(key);
+}
+async function drawFlat(f, kind) {
+  const S = FLAT[kind], t = await loadFlatTpl(f.category === 'stripe' ? 'cotton' : 'satin', kind);
+  const c = mk(S.W, S.H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(t.bg, 0, 0, S.W, S.H);
+  const ppc = S.w / SIZE[kind][0], tile = scaledTile(f, ppc), x0 = Math.round((S.W - S.w) / 2), y0 = Math.round((S.H - S.h) / 2);
+  const p = mk(S.W, S.H), pxn = p.getContext('2d', { willReadFrequently: true }); pxn.translate(x0, y0); pxn.fillStyle = pxn.createPattern(tile, 'repeat'); pxn.fillRect(-x0, -y0, S.W, S.H);
+  const tex = pxn.getImageData(0, 0, S.W, S.H).data, id = x.getImageData(0, 0, S.W, S.H), o = id.data, lift = f.category === 'stripe' ? .55 : .8;
+  for (let i = 0, n = S.W * S.H; i < n; i++) {
+    const a = t.alpha[i]; if (!a) continue;
+    const s = t.shade[i], k = a / 255, dark = s < 1 ? s : 1, up = s > 1 ? (s - 1) * lift : 0;
+    for (let ch = 0; ch < 3; ch++) { let col = tex[i * 4 + ch] * dark; col += (255 - col) * up; o[i * 4 + ch] = o[i * 4 + ch] * (1 - k) + col * k; }
+  }
+  x.putImageData(id, 0, 0); return c;
 }
 
 /* ---------- 착용 템플릿 ---------- */
@@ -223,8 +229,8 @@ async function buildFabric(f) {
   const base = 'ModestryOn-' + f.no + '-' + slugOf(f);
   f.out.swatch = await asset(drawSwatch(f, f.img), { name: f.label, label: '스와치', filename: base + '-Swatch.png' });
   f.out.flat = [
-    await asset(drawFlat(f, 'shawl'), { name: f.label, label: '숄', measurement: SIZE.shawl.join(' × ') + ' cm', filename: base + '-Shawl-Flat.png' }),
-    await asset(drawFlat(f, 'bawal'), { name: f.label, label: '바왈', measurement: SIZE.bawal.join(' × ') + ' cm', filename: base + '-Bawal-Flat.png' })
+    await asset(await drawFlat(f, 'shawl'), { name: f.label, label: '숄', measurement: SIZE.shawl.join(' × ') + ' cm', filename: base + '-Shawl-Flat.png' }),
+    await asset(await drawFlat(f, 'bawal'), { name: f.label, label: '바왈', measurement: SIZE.bawal.join(' × ') + ' cm', filename: base + '-Bawal-Flat.png' })
   ];
   return f;
 }
@@ -322,7 +328,7 @@ for (const button of all('.zip')) button.onclick = async () => {
 /* ---------- 원단 추가 ---------- */
 const form = el('#add-form'), cropCanvas = el('#crop'); let upImg = null, crop = null, drag = null, previewTimer;
 const field = id => el('#f-' + id).value.trim();
-function draft() { const category = el('#f-category').value, label = field('label'); return { category, label: label || '새 원단', title: field('title') || label || '새 원단', sub: field('sub') || (category === 'stripe' ? 'STRIPE' : 'JACQUARD'), company: field('company'), width: field('width'), comp: field('comp'), price: field('price'), photoCm: Math.max(1, parseFloat(el('#f-cm').value) || 10) }; }
+function draft() { const category = el('#f-category').value, label = field('label'); return { category, label: label || '새 원단', title: field('title') || label || '새 원단', sub: field('sub') || (category === 'stripe' ? 'STRIPE' : 'JACQUARD'), company: field('company'), width: field('width'), comp: field('comp'), price: field('price'), photoCm: Math.max(1, parseFloat(el('#f-cm').value) || 5) }; }
 function paintCrop() {
   if (!upImg) return; const x = cropCanvas.getContext('2d'), W = cropCanvas.width, H = cropCanvas.height;
   x.drawImage(upImg, 0, 0, W, H); x.fillStyle = 'rgba(20,24,20,.55)'; x.beginPath(); x.rect(0, 0, W, H); x.rect(crop.x * W, crop.y * H, crop.w * W, crop.h * H); x.fill('evenodd');
@@ -367,7 +373,7 @@ el('#f-import').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const data = JSON.parse(await file.text()); if (data.type !== 'modestryon-fabrics' || !Array.isArray(data.fabrics)) throw Error('format');
-    let n = 0; for (const r of data.fabrics) { if (!r.id || !/^data:image\//.test(r.src || '') || !CATS[r.category] || fabrics.some(f => f.id === r.id)) continue; const rec = { id: String(r.id), category: r.category, label: String(r.label || '원단'), title: String(r.title || ''), sub: String(r.sub || ''), company: String(r.company || ''), width: String(r.width || ''), comp: String(r.comp || ''), price: String(r.price || ''), photoCm: Math.max(1, +r.photoCm || 10), src: r.src, created: +r.created || Date.now() }; await DB.put(rec); const f = { ...rec }; fabrics.push(f); renumber(); await buildFabric(f); await dot(f); n++; }
+    let n = 0; for (const r of data.fabrics) { if (!r.id || !/^data:image\//.test(r.src || '') || !CATS[r.category] || fabrics.some(f => f.id === r.id)) continue; const rec = { id: String(r.id), category: r.category, label: String(r.label || '원단'), title: String(r.title || ''), sub: String(r.sub || ''), company: String(r.company || ''), width: String(r.width || ''), comp: String(r.comp || ''), price: String(r.price || ''), photoCm: Math.max(1, +r.photoCm || 5), src: r.src, created: +r.created || Date.now() }; await DB.put(rec); const f = { ...rec }; fabrics.push(f); renumber(); await buildFabric(f); await dot(f); n++; }
     renderAll(); toast(n ? '원단 ' + n + '종을 불러왔습니다.' : '새로 불러올 원단이 없습니다.');
   } catch { toast('불러올 수 없는 파일입니다.'); }
 };
@@ -379,6 +385,7 @@ async function dot(f) { const c = mk(28, 28), x = c.getContext('2d'), t = scaled
   const mine = (await DB.all()).sort((a, b) => (a.created || 0) - (b.created || 0));
   fabrics = [...SEED_FABRICS.map(f => ({ ...f, seed: true })), ...mine.map(f => ({ ...f }))]; renumber();
   renderCounts(); renderPlain();
+  for (const q of ['#swatch-items', '#flat-items']) el(q).innerHTML = '<p class="hint">이미지를 만드는 중이에요…</p>';
   const ok = [];
   for (const f of fabrics) { try { await buildFabric(f); await dot(f); ok.push(f); } catch (e) { console.error('fabric failed', f.label, e); } }
   fabrics = ok; renumber(); current = fabrics[0] || null; renderAll();

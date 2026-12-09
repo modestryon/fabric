@@ -1,13 +1,13 @@
 // 기본 원단 목록. 새 원단을 영구 반영하려면 이 파일에 항목을 추가하고 assets/fabrics/ 에 사진을 넣으면 됩니다.
 window.SEED_FABRICS = [
-  {id:'seed-jq-pink', category:'jacquard', label:'핑크 자카드', slug:'Pink-Jacquard', title:'PINK', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:18, src:'assets/fabrics/jq-pink.jpg'},
-  {id:'seed-jq-seafoam', category:'jacquard', label:'시폼 자카드', slug:'Seafoam-Jacquard', title:'SEAFOAM', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:18, src:'assets/fabrics/jq-seafoam.jpg'},
-  {id:'seed-jq-mineral', category:'jacquard', label:'미네랄 자카드', slug:'Mineral-Jacquard', title:'MINERAL', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:18, src:'assets/fabrics/jq-mineral.jpg'},
-  {id:'seed-jq-lavender', category:'jacquard', label:'라벤더 자카드', slug:'Lavender-Jacquard', title:'LAVENDER', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:18, src:'assets/fabrics/jq-lavender.jpg'},
-  {id:'seed-st-gray-black', category:'stripe', label:'그레이 블랙 스트라이프', slug:'Gray-Black-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:9, src:'assets/fabrics/st-gray-black.jpg'},
-  {id:'seed-st-ivory-black', category:'stripe', label:'아이보리 블랙 스트라이프', slug:'Ivory-Black-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:9, src:'assets/fabrics/st-ivory-black.jpg'},
-  {id:'seed-st-blue-gray', category:'stripe', label:'블루 그레이 스트라이프', slug:'Blue-Gray-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:9, src:'assets/fabrics/st-blue-gray.jpg'},
-  {id:'seed-st-beige-blue', category:'stripe', label:'베이지 블루 스트라이프', slug:'Beige-Blue-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:9, src:'assets/fabrics/st-beige-blue.jpg'}
+  {id:'seed-jq-pink', category:'jacquard', label:'핑크 자카드', slug:'Pink-Jacquard', title:'PINK', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:4.5, src:'assets/fabrics/jq-pink.jpg'},
+  {id:'seed-jq-seafoam', category:'jacquard', label:'시폼 자카드', slug:'Seafoam-Jacquard', title:'SEAFOAM', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:4.5, src:'assets/fabrics/jq-seafoam.jpg'},
+  {id:'seed-jq-mineral', category:'jacquard', label:'미네랄 자카드', slug:'Mineral-Jacquard', title:'MINERAL', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:4.5, src:'assets/fabrics/jq-mineral.jpg'},
+  {id:'seed-jq-lavender', category:'jacquard', label:'라벤더 자카드', slug:'Lavender-Jacquard', title:'LAVENDER', sub:'JACQUARD', company:'DREAM TEX', width:'56-58"', comp:'', price:'8,800', photoCm:4.5, src:'assets/fabrics/jq-lavender.jpg'},
+  {id:'seed-st-gray-black', category:'stripe', label:'그레이 블랙 스트라이프', slug:'Gray-Black-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:4.5, src:'assets/fabrics/st-gray-black.jpg'},
+  {id:'seed-st-ivory-black', category:'stripe', label:'아이보리 블랙 스트라이프', slug:'Ivory-Black-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:4.5, src:'assets/fabrics/st-ivory-black.jpg'},
+  {id:'seed-st-blue-gray', category:'stripe', label:'블루 그레이 스트라이프', slug:'Blue-Gray-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:4.5, src:'assets/fabrics/st-blue-gray.jpg'},
+  {id:'seed-st-beige-blue', category:'stripe', label:'베이지 블루 스트라이프', slug:'Beige-Blue-Stripe', title:'란느 S.T', sub:'NEW ITEM', company:'MIRACLE TEXTILE', width:'56"', comp:'T:50% / C:50%', price:'5,500', photoCm:4.5, src:'assets/fabrics/st-beige-blue.jpg'}
 ];
 // 정면 착용 형태 템플릿. holeW = 얼굴 개구부 폭(px, 800×1000 기준) → 실제 약 14cm로 환산해 패턴 스케일을 맞춥니다.
 window.DRAPES = {
