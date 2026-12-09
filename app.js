@@ -296,10 +296,12 @@ async function buildFlats(f) {
   return f;
 }
 async function buildFabric(f) { await buildSwatch(f); await buildFlats(f); return f; }
-const wearCount = f => drapes.length + (f.category === 'design' ? (f.wear || []).length : 0);
+const wearCount = f => f.category === 'design' ? (f.wear || []).length : drapes.length;
 async function wearSet(f) {
-  if (!f.out.wear) f.out.wear = (async () => { const r = []; for (const d of drapes) { r.push(await asset(await (f.category === 'design' ? drawWearDesign(f, d) : drawWear(f, d)), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); }
-    for (const w of (f.category === 'design' ? f.wear || [] : [])) { const blob = await (await fetch(w.src)).blob(); r.push({ name: w.name, label: w.id, swatch: f.label, kind: 'M', cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-Model-' + w.id + '.jpg' }); }
+  if (!f.out.wear) f.out.wear = (async () => {
+    const r = [];
+    if (f.category === 'design') { for (const w of f.wear || []) { const blob = await (await fetch(w.src)).blob(); r.push({ name: w.name, label: w.id, swatch: f.label, kind: w.kind, cover: true, blob, url: URL.createObjectURL(blob), filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + w.id + '.jpg' }); } return r; }
+    for (const d of drapes) { r.push(await asset(await drawWear(f, d), { name: d.name, label: d.id, swatch: f.label, kind: d.kind, transparent: true, filename: 'ModestryOn-' + f.no + '-' + slugOf(f) + '-' + d.id + '.png' })); await new Promise(r2 => setTimeout(r2, 0)); }
     return r; })();
   return f.out.wear;
 }
@@ -322,6 +324,7 @@ function renderFilters() {
   });
 }
 function renderSwatches() {
+  if (!el('#swatch-items')) return;
   const list = () => visibleFabrics().map(f => f.out.swatch);
   el('#swatch-items').replaceChildren(...visibleFabrics().map(f => figure({ ...f.out.swatch, display: f.no + ' · ' + f.label, caption: '<small>' + esc([f.company, specLine(f)].filter(Boolean).join(' · ')) + '</small>' }, list)));
 }
@@ -342,8 +345,8 @@ async function renderPatterns() {
   const h = document.createElement('h3'); h.className = 'selected-swatch'; h.textContent = current.no + ' · ' + current.label + ' — 만드는 중…'; holder.append(h);
   const f = current, set = await wearSet(f); if (token !== paintToken) return;
   h.textContent = f.no + ' · ' + f.label;
-  if (!set.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = '착용 컷을 준비 중이에요.'; holder.append(p); }
-  for (const [key, label] of [['S', '숄'], ['B', '바왈'], ['M', '모델 컷 (생성형)']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; const part = set.filter(a => a.kind === key); if (!part.length) continue; for (const a of part) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
+  if (!set.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = '이 패턴의 착용 컷은 테스트 결과를 확인한 뒤 만듭니다.'; holder.append(p); }
+  for (const [key, label] of [['S', '숄'], ['B', '바왈']]) { const sec = document.createElement('section'); sec.className = 'draft-group'; sec.innerHTML = '<h4>' + label + '</h4><div class="draft-grid"></div>'; const part = set.filter(a => a.kind === key); if (!part.length) continue; for (const a of part) sec.lastChild.append(figure(a, () => set)); holder.append(sec); }
 }
 function renderMine() {
   const mine = fabrics.filter(f => !f.seed); el('#mine').hidden = !mine.length;
@@ -449,9 +452,9 @@ async function dot(f) { const c = mk(28, 28), x = c.getContext('2d'); if (f.cate
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('500 36px "Playfair Display"', 'DREAM TEX'), document.fonts.load('700 20px "Noto Sans KR"', '란느'), document.fonts.load('300 19px "Noto Sans KR"', 'NEW'), document.fonts.load('400 18px "Noto Sans KR"', '₩ 8,800')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   const mine = (await DB.all()).sort((a, b) => (a.created || 0) - (b.created || 0));
-  fabrics = [...SEED_FABRICS.map(f => ({ ...f, seed: true })), ...(window.SEED_DESIGNS || []).map(f => ({ ...f, seed: true })), ...mine.map(f => ({ ...f }))]; renumber();
+  fabrics = (window.SEED_DESIGNS || []).map(f => ({ ...f, seed: true })); renumber();
   renderCounts(); renderPlain();
-  for (const q of ['#swatch-items', '#flat-items']) el(q).innerHTML = '<p class="hint">이미지를 만드는 중이에요…</p>';
+  for (const q of ['#flat-items']) el(q).innerHTML = '<p class="hint">이미지를 만드는 중이에요…</p>';
   const ok = [];
   for (const f of fabrics) { try { await buildSwatch(f); await dot(f); ok.push(f); } catch (e) { console.error('fabric failed', f.label, e); } }
   fabrics = ok; renumber(); current = fabrics[0] || null; renderAll();
